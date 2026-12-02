@@ -367,11 +367,21 @@ Base.mod(h::Hyper, n::Number) = Hyper(mod(value(h), n), ε₁part(h), ε₂part(
 # h₁^h₂ = (x + y ε₁ + z ε₂ + w ε₁ε₂)^(a + b ε₁ + c ε₂ + d ε₁ε₂). With f = x^a, l = log(x):
 #   ε₁:   a x^(a-1) y + b f l
 #   ε₁ε₂: a (a-1) x^(a-2) y z + x^(a-1) (a w + (a l + 1)(c y + b z)) + f l (b c l + d)
-# x^(a-1) and x^(a-2) are their own powers (not f/x), so that x = 0 keeps its limits.
+# (x^a, x^(a-1), x^(a-2)) from one power: x^(a-2) times x, twice. When x^(a-2) is 0 or not finite
+# (x = 0, or under/overflow where x^a is fine) the products would lose the limits, e.g. Inf * 0 = NaN
+# at x = 0 for a < 2, so there the other two powers are taken separately.
+@inline function pow_ladder(pow, x, a)
+    p2 = pow(x, a - 2)
+    (iszero(p2) || !isfinite(p2)) && return pow(x, a), pow(x, a - 1), p2
+    p1 = p2 * x
+    return p1 * x, p1, p2
+end
+
 @inline function hyper_pow(h₁::Hyper, h₂::Hyper, pow, log)
     x, y, z, w = value(h₁), ε₁part(h₁), ε₂part(h₁), ε₁ε₂part(h₁)
     a, b, c, d = value(h₂), ε₁part(h₂), ε₂part(h₂), ε₁ε₂part(h₂)
-    f, p1, p2, l = pow(x, a), pow(x, a - 1), pow(x, a - 2), log(x)
+    f, p1, p2 = pow_ladder(pow, x, a)
+    l = log(x)
     fl = f * l
     ap1 = a * p1
     e12 = muladd(a * (a - 1) * p2, y * z, muladd(p1, muladd(a, w, muladd(a, l, 1) * muladd(c, y, b * z)), fl * muladd(b * c, l, d)))
@@ -381,8 +391,10 @@ Base.:^(h₁::Hyper, h₂::Hyper) = hyper_pow(h₁, h₂, ^, log)
 NaNMath.pow(h₁::Hyper, h₂::Hyper) = hyper_pow(h₁, h₂, NaNMath.pow, NaNMath.log)
 
 # h^a for a constant a: f' = a x^(a-1), f'' = a (a-1) x^(a-2)
-@inline hyper_pow(h::Hyper, a::Number, pow) =
-    (x = value(h); chain_hyper(h, pow(x, a), a * pow(x, a - 1), a * (a - 1) * pow(x, a - 2)))
+@inline function hyper_pow(h::Hyper, a::Number, pow)
+    f, p1, p2 = pow_ladder(pow, value(h), a)
+    return chain_hyper(h, f, a * p1, a * (a - 1) * p2)
+end
 Base.:^(h::Hyper, a::Integer) = hyper_pow(h, a, ^)
 Base.:^(h::Hyper, a::Rational) = hyper_pow(h, a, ^)
 Base.:^(h::Hyper, a::Number) = hyper_pow(h, a, ^)

@@ -44,6 +44,14 @@ end
     # at 0 the old form gave Inf - Inf = NaN in the ε₁ε₂ part; a (a-1) x^(a-2) y z gives the infinite limit
     h = Hyper(0.0, y, z, w)^(1//2)
     @test all(parts(h)[1:3] .== powc_ref(0.0, y, z, w, 1//2)[1:3]) && isinf(eps1eps2(h))
+    # x^(a-2) under- or overflows while x^a is fine: the three powers are taken separately
+    for (x, a) in ((1e300, 0.1), (1e-300, 1.5), (1e-200, 0.5))
+        @test realpart(Hyper(x, y, z, w)^a) == x^a && eps1(Hyper(x, y, z, w)^a) ≈ a * x^(a - 1) * y
+    end
+    for a in (1, 2, 3, 0.5, 2.5)
+        h = Hyper(0.0, y, z, w)^a
+        @test realpart(h) == 0.0^a && eps1(h) == a * 0.0^(a - 1) * y
+    end
     @test close(ℯ^Hyper(0.4, b, c, d), cpow_ref(ℯ, 0.4, b, c, d))
     @test close(exp(Hyper(0.4, b, c, d)), cpow_ref(ℯ, 0.4, b, c, d))
     @test isnan(realpart(NaNMath.pow(Hyper(-2.0, y, z, w), Hyper(0.5, b, c, d))))

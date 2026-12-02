@@ -414,58 +414,12 @@ function NaNMath.pow(x::Number, h::Hyper)
         b*c*NaNMath.pow(x,a)*log(x)^2 + d*NaNMath.pow(x,a)*log(x))
 end
 
-# force use of NaNMath functions in derivative calculations
-function to_nanmath(x::Expr)
-    if x.head == :call
-        funsym = Expr(:.,:NaNMath,Base.Meta.quot(x.args[1]))
-        return Expr(:call,funsym,[to_nanmath(z) for z in x.args[2:end]]...)
-    else
-        return Expr(:call,[to_nanmath(z) for z in x.args]...)
-    end
-end
-to_nanmath(x) = x
-
-for (fsym, dfexp, d²fexp) in symbolic_derivative_list
-    mod = isdefined(SpecialFunctions, fsym) ? SpecialFunctions :
-          isdefined(Base, fsym)             ? Base             :
-          isdefined(Base.Math, fsym)        ? Base.Math        :
-          nothing
-    if mod !== nothing && fsym !== :sin && fsym !== :cos # (we define out own sin and cos)
-        expr = :(Hyper($(fsym)(x), y*$dfexp, z*$dfexp, w*$dfexp + y*z*$d²fexp))
-        cse_expr = CommonSubexpressions.cse(expr, warn=false)
-
-        @eval function $mod.$(fsym)(h::Hyper)
-            x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-            $cse_expr
-        end
-    end
-    # extend corresponding NaNMath methods
-    if fsym in (:sin, :cos, :tan, :asin, :acos, :acosh, :atanh, :log, :log2, :log10, :log1p)
-        fsym = Expr(:.,:NaNMath,Base.Meta.quot(fsym))
-        @eval function $(fsym)(h::Hyper)
-            x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-            Hyper($(fsym)(x), y*$(to_nanmath(dfexp)), z*$(to_nanmath(dfexp)), w*$(to_nanmath(dfexp)) + y*z*$(to_nanmath(d²fexp)))
-        end
-    end
-end
-
-# Can use sincos for cos and sin
-function Base.cos(h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    si, co = sincos(a)
-    return Hyper(co, -si*b, -si*c, -si*d - co*b*c)
-end
-function Base.sin(h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    si, co = sincos(a)
-    return Hyper(si, co*b, co*c, co*d - si*b*c)
-end
 # Both from one sincos of the value, sharing the product b*c
 function Base.sincos(h::Hyper)
     a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
     si, co = sincos(a)
     bc = b*c
-    return Hyper(si, co*b, co*c, co*d - si*bc), Hyper(co, -si*b, -si*c, -si*d - co*bc)
+    return Hyper(si, co*b, co*c, muladd(co, d, -si*bc)), Hyper(co, -si*b, -si*c, muladd(-si, d, -co*bc))
 end
 # only need to compute exp/cis once (removed exp from derivatives_list)
 function Base.exp(h::Hyper)

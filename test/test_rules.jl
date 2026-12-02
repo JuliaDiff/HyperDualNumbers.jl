@@ -1,0 +1,43 @@
+using HyperDualNumbers, SpecialFunctions, Test
+import NaNMath
+
+# The generated methods (src/rules.jl) against the symbolic derivatives
+point(fsym) = fsym in (:acosh, :asec, :acsc, :asecd, :acscd, :acoth) ? 1.7 : 0.4
+symbolic(ex) = @eval x -> $ex
+hyperapprox(a, b; atol = 0) = all(isapprox(p(a), p(b); atol) for p in (realpart, eps1, eps2, eps1eps2))
+
+@testset "rules agree with symbolic_derivative_list" begin
+    for (fsym, dfex, d2fex) in symbolic_derivative_list
+        f = isdefined(SpecialFunctions, fsym) ? getfield(SpecialFunctions, fsym) : getfield(Base, fsym)
+        x, y, z, w = point(fsym), 0.3, -0.7, 0.2
+        df, d2f = Base.invokelatest(symbolic(dfex), x), Base.invokelatest(symbolic(d2fex), x)
+        h = f(Hyper(x, y, z, w))
+        @test realpart(h) ≈ f(x)
+        @test eps1(h) ≈ y * df
+        @test eps2(h) ≈ z * df
+        @test isapprox(eps1eps2(h), w * df + y * z * d2f; atol = 1e-14, rtol = 1e-12)
+        @test f(Hyper(Float32(x), 1.0f0, 1.0f0, 0.0f0)) isa Hyper{Float32}
+    end
+end
+
+@testset "NaNMath rules" begin
+    for fsym in HyperDualNumbers.nanmath_rules
+        f, g = getfield(NaNMath, fsym), getfield(Base, fsym)
+        x = point(fsym)
+        h = Hyper(x, 0.3, -0.7, 0.2)
+        @test hyperapprox(f(h), g(h))
+        @test isnan(realpart(f(Hyper(-2.0, 1.0, 1.0, 0.0)))) || fsym in (:sin, :cos, :tan)
+    end
+end
+
+@testset "NaNMath sin and cos at Inf" begin
+    @test isnan(realpart(NaNMath.sin(Hyper(Inf, 1.0, 1.0, 0.0))))
+    @test isnan(realpart(NaNMath.cos(Hyper(Inf, 1.0, 1.0, 0.0))))
+    @test_throws DomainError sin(Hyper(Inf, 1.0, 1.0, 0.0))
+end
+
+@testset "degree inverse functions" begin
+    x = 0.3
+    @test eps1(asind(Hyper(x, 1.0, 1.0, 0.0))) ≈ rad2deg(1.0) / sqrt(1 - x^2)
+    @test eps1(asecd(Hyper(1.7, 1.0, 1.0, 0.0))) ≈ rad2deg(1.0) / (1.7 * sqrt(1.7^2 - 1))
+end

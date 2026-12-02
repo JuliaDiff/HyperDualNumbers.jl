@@ -9,7 +9,8 @@ my_tests = [
     "tests_for_coverage.jl",
     "test_function_list.jl",
     "tests_from_DualNumbers.jl",
-    "test_complex_parts.jl"
+    "test_complex_parts.jl",
+    "test_rules.jl"
 ]
 
 println("Running tests:")

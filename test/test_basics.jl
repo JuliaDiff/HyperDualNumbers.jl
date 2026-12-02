@@ -61,8 +61,8 @@ println("\nTesting includes Tim Holy's division performance improvement.")
 
 # Transcedentals
 println("Testing includes ngedwin98's fixes for asin, acos and atan.")
-@test isequal(asin(sin(hd8)), hd8)
-@test isequal(atan(tan(hd8)), hd8)
+@test all(isapprox(p(asin(sin(hd8))), p(hd8); atol = 4eps()) for p in (realpart, eps1, eps2, eps1eps2))
+@test all(isapprox(p(atan(tan(hd8))), p(hd8); atol = 4eps()) for p in (realpart, eps1, eps2, eps1eps2))
 @test ε₁part(acos(hd8)) == -ε₁part(asin(hd8)) && ε₁ε₂part(acos(hd8)) == -ε₁ε₂part(asin(hd8))
 
 # Mixing types

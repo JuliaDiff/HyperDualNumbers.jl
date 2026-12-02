@@ -2,11 +2,12 @@ module HyperDualNumbers
 
 using SpecialFunctions, LinearAlgebra
 import NaNMath
+using IrrationalConstants: logtwo, logten, sqrtπ, invsqrtπ
 import Calculus
-import CommonSubexpressions
 
 include("derivatives_list.jl")
 include("hyperdual.jl")
+include("rules.jl")
 
 export
     Hyper,

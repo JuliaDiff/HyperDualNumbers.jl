@@ -3,19 +3,14 @@ Rules used to generate the methods `f(h::Hyper)`.
 
 Each rule is `fsym => body`. The body is evaluated with `x` bound to the value of
 the hyperdual and must assign `f` (the value f(x)), `df` (f'(x)) and `d2f` (f''(x)).
-Unlike `symbolic_derivative_list`, a rule reuses `f`, `df` and named temporaries, so
+Unlike `derivative_reference_list` (the deprecated `symbolic_derivative_list`), a rule reuses `f`, `df` and named temporaries, so
 the rules do the common-subexpression work themselves instead of leaving it to the
 compiler: each transcendental call, `sqrt` and division is written once, and the
 second derivative is expressed through the first (log'' = -log'^2, asin'' = x asin'^3).
 At most one division per rule, besides the ones inside the called functions.
-Constants are Irrationals (IrrationalConstants or the ones below), always multiplied by
+Constants are Irrationals (IrrationalConstants or src/constants.jl), always multiplied by
 a value and never by each other or negated, so Float32 inputs stay Float32.
 =#
-IrrationalConstants.@irrational degtorad 0.017453292519943295 big(π) / 180
-IrrationalConstants.@irrational degtoradsq 0.0003046174197867086 (big(π) / 180)^2
-IrrationalConstants.@irrational radtodeg 57.29577951308232 180 / big(π)
-IrrationalConstants.@irrational pisq 9.869604401089358 big(π)^2
-IrrationalConstants.@irrational halfsqrtpi 0.886226925452758 sqrt(big(π)) / 2
 
 const hyper_rules = [
     :sqrt => :(f = sqrt(x); df = inv(2f); d2f = -2df * df * df),
@@ -75,6 +70,7 @@ const hyper_rules = [
     :erfi => :(f = erfi(x); df = invsqrtπ * (2exp(x * x)); d2f = 2x * df),
     :cospi => :((s, f) = sincospi(x); df = -(π * s); d2f = -(pisq * f)),
     :sinpi => :((f, c) = sincospi(x); df = π * c; d2f = -(pisq * f)),
+    :tanpi => :(f = tanpi(x); df = π * muladd(f, f, 1); d2f = 2f * (π * df)),
 ]
 
 # Functions whose `NaNMath` version gets a `Hyper` method.

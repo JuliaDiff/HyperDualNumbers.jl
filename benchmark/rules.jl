@@ -6,7 +6,7 @@ import NaNMath
 point(fsym) = fsym in (:acosh, :asec, :acsc, :asecd, :acscd, :acoth) ? 1.7 : 0.4
 fun(fsym) = isdefined(SpecialFunctions, fsym) ? getfield(SpecialFunctions, fsym) : getfield(Base, fsym)
 
-cases = [(string(fsym), fun(fsym), point(fsym)) for (fsym, _, _) in symbolic_derivative_list]
+cases = [(string(fsym), fun(fsym), point(fsym)) for (fsym, _, _) in HyperDualNumbers.derivative_reference_list]
 for fsym in (:sin, :cos, :tan, :asin, :acos, :acosh, :atanh, :log, :log2, :log10, :log1p)
     push!(cases, ("NaNMath." * string(fsym), getfield(NaNMath, fsym), point(fsym)))
 end

@@ -280,11 +280,12 @@ end
 Base.real(h::Hyper{<:Real}) = h
 Base.imag(h::Hyper{<:Real}) = zero(h)
 
+# The sign of h: of the value, or of ε₁ + ε₂ when the value is 0, or of ε₁ε₂ (0 counts as +)
 function Base.abs(h::Hyper{<:Real})
     a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return ((a > 0) - (a < 0) + (a == 0) *
-               ((b+c > 0) - (b+c < 0) + (b+c == 0) *
-                    ((d ≥ 0) - (d < 0)))) * h
+    bc = b + c
+    neg = (a < 0) | (iszero(a) & ((bc < 0) | (iszero(bc) & (d < 0))))
+    return ifelse(neg, -h, h)
 end
 
 # No `abs` or `angle` for hyperdual complex: unlike `real`, `imag` and `conj` above, they are
@@ -323,6 +324,12 @@ Base.one(h::Hyper) = Hyper(one(realpart(h)))
 
 @inline Base.literal_pow(::typeof(^), x::Hyper, ::Val{0}) = one(typeof(x))
 @inline Base.literal_pow(::typeof(^), x::Hyper, ::Val{1}) = x
+@inline Base.literal_pow(::typeof(^), h::Hyper, ::Val{-1}) = inv(h)
+@inline function Base.literal_pow(::typeof(^), h::Hyper, ::Val{-2})
+    i = inv(value(h))
+    f = i * i
+    return chain_hyper(h, f, -2f * i, 6f * f)
+end
 @inline function Base.literal_pow(::typeof(^), h::Hyper, ::Val{2})
     x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
     tx = 2x
@@ -356,11 +363,16 @@ end
 function Base.:/(n::Number, h::Hyper)
     x = value(h)
     ix = inv(x)
-    f = n / x
+    f = n * ix
     df = -f * ix
     return chain_hyper(h, f, df, -2df * ix)
 end
-Base.:/(h::Hyper, n::Number) = Hyper(value(h)/n, ε₁part(h)/n, ε₂part(h)/n, ε₁ε₂part(h)/n)
+# the value x/n stays correctly rounded; the other parts are multiplied by 1/n (one(x)/n keeps the type of x)
+function Base.:/(h::Hyper, n::Number)
+    x = value(h)
+    i = one(x) / n
+    return Hyper(x / n, ε₁part(h) * i, ε₂part(h) * i, ε₁ε₂part(h) * i)
+end
 
 Base.mod(h::Hyper, n::Number) = Hyper(mod(value(h), n), ε₁part(h), ε₂part(h), ε₁ε₂part(h))
 
@@ -419,6 +431,50 @@ function Base.sincos(h::Hyper)
     bc = b*c
     return Hyper(si, co*b, co*c, muladd(co, d, -si*bc)), Hyper(co, -si*b, -si*c, muladd(-si, d, -co*bc))
 end
+# sincospi and sincosd from one call on the value, like sincos
+function Base.sincospi(h::Hyper)
+    s, c = sincospi(value(h))
+    return chain_hyper(h, s, π * c, -(pisq * s)), chain_hyper(h, c, -(π * s), -(pisq * c))
+end
+function Base.sincosd(h::Hyper)
+    s, c = sincosd(value(h))
+    return chain_hyper(h, s, degtorad * c, -(degtoradsq * s)), chain_hyper(h, c, -(degtorad * s), -(degtoradsq * c))
+end
+
+# f(u, v) of two hyperduals, from the value f, the first partials fu, fv and the second fuu, fuv, fvv:
+# ε₁ε₂ = fu u₁₂ + fv v₁₂ + fuu u₁ u₂ + fuv (u₁ v₂ + v₁ u₂) + fvv v₁ v₂
+@inline function chain_hyper2(u::Hyper, v::Hyper, f, fu, fv, fuu, fuv, fvv)
+    u1, u2, u12 = ε₁part(u), ε₂part(u), ε₁ε₂part(u)
+    v1, v2, v12 = ε₁part(v), ε₂part(v), ε₁ε₂part(v)
+    e1 = muladd(fu, u1, fv * v1)
+    e2 = muladd(fu, u2, fv * v2)
+    e12 = muladd(fu, u12, muladd(fv, v12, muladd(fuu * u1, u2, muladd(fuv, muladd(u1, v2, v1 * u2), fvv * v1 * v2))))
+    return Hyper(f, e1, e2, e12)
+end
+
+# atan(y, x): with q = 1/(x² + y²), ∂y = x q, ∂x = -y q, ∂yy = -2xy q², ∂xx = 2xy q², ∂xy = (y² - x²) q²
+function Base.atan(y::Hyper, x::Hyper)
+    a, b = value(y), value(x)
+    q = inv(muladd(b, b, a * a))
+    fy, fx = b * q, -a * q
+    q2 = q * q
+    fyy = -2a * b * q2
+    return chain_hyper2(y, x, atan(a, b), fy, fx, fyy, muladd(a, a, -b * b) * q2, -fyy)
+end
+Base.atan(y::Hyper, x::Real) = atan(y, Hyper(x, zero(x), zero(x), zero(x)))
+Base.atan(y::Real, x::Hyper) = atan(Hyper(y, zero(y), zero(y), zero(y)), x)
+
+# hypot(x, y) = r: ∂x = x/r, ∂y = y/r, ∂xx = y²/r³, ∂yy = x²/r³, ∂xy = -xy/r³
+function Base.hypot(x::Hyper, y::Hyper)
+    a, b = value(x), value(y)
+    r = hypot(a, b)
+    i = inv(r)
+    fx, fy = a * i, b * i
+    return chain_hyper2(x, y, r, fx, fy, fy * fy * i, -fx * fy * i, fx * fx * i)
+end
+Base.hypot(x::Hyper, y::Real) = hypot(x, Hyper(y, zero(y), zero(y), zero(y)))
+Base.hypot(x::Real, y::Hyper) = hypot(Hyper(x, zero(x), zero(x), zero(x)), y)
+
 # only need to compute exp/cis once (removed exp from derivatives_list)
 function Base.exp(h::Hyper)
     f = exp(value(h))

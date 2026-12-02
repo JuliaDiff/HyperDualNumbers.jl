@@ -1,6 +1,12 @@
 """
 
-Symbolic derivative list
+Symbolic derivative list (deprecated)
+
+!!! warning
+    `symbolic_derivative_list` and `symbolic_derivatives()` are deprecated and will be removed
+    in the next breaking release. The methods `f(h::Hyper)` are generated from the rules in
+    `src/rules.jl`, which reuse the value and the first derivative; this list is kept only as
+    the reference the tests check those methods against.
 
 The format is a list of (Symbol,Expr,Expr) tuples.
 
@@ -20,7 +26,7 @@ which the derivative should be evaluated.
 (:sqrt, :(1/2/sqrt(x)), :(-1/4/x^(3/2)))
 ```
 """ 
-symbolic_derivative_list = [
+const derivative_reference_list = [
     (:sqrt, :(1/2/sqrt(x)), :(-1/4/(sqrt(x) * x)))
     (:cbrt, :(1/3/x^(2/3)), :(-2/9/x^(5/3)))
     (:abs2, :(2*x), :(2))
@@ -76,13 +82,13 @@ symbolic_derivative_list = [
     (:erfi, :(2*exp(x^2)/sqrt(π)), :(4*x*exp(x^2)/sqrt(π)))
     (:cospi, :(-π*sinpi(x)), :(-π^2*cospi(x)))
     (:sinpi, :(π*cospi(x)), :(-π^2*sinpi(x)))
+    (:tanpi, :(π*(tanpi(x)^2 + 1)), :(2*π^2*(tanpi(x)^2 + 1)*tanpi(x)))
 ]
 
-# This is the public interface for accessing the list of symbolic
-# derivatives. The format is a list of (Symbol,Expr,Expr) tuples
-# (:f, :(df_expr, :(d²f_expr)), :(where df_expr is a symbolic
-# expression for the first derivative of the function f,
-# and d²f for the second derivative of f.
-# The symbol :x is used within deriv_expr for the point at
-# which the derivative should be evaluated.
-symbolic_derivatives() = symbolic_derivative_list
+# Deprecated public names for the list above (exported by @deprecate_binding).
+Base.@deprecate_binding symbolic_derivative_list derivative_reference_list
+function symbolic_derivatives()
+    Base.depwarn("`symbolic_derivatives()` is deprecated: the methods are generated from the rules in src/rules.jl, " *
+                 "and the list is kept only as a test reference.", :symbolic_derivatives)
+    return derivative_reference_list
+end

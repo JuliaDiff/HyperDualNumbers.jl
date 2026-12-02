@@ -17,7 +17,21 @@ cases = [
     ("ℯ^h", () -> @belapsed(ℯ^$b[])),
     ("exp", () -> @belapsed(exp($b[]))),
     ("cis", () -> @belapsed(cis($b[]))),
+    ("h / 3", () -> @belapsed($a[] / $(Ref(3.0))[])),
+    ("h^-1", () -> @belapsed($a[]^-1)),
+    ("h^-2", () -> @belapsed($a[]^-2)),
+    ("abs", () -> @belapsed(abs($a[]))),
+    ("sincosd", () -> @belapsed(sincosd($a[]))),
+    ("sincospi", () -> @belapsed(sincospi($a[]))),
+    ("atan(h1, h2)", () -> @belapsed(atan($a[], $b[]))),
+    ("hypot(h1, h2)", () -> @belapsed(hypot($a[], $b[]))),
 ]
 for (name, run) in cases
-    println(name, '\t', round(run() * 1e9; digits = 2))
+    t = try
+        run()
+    catch err
+        println(name, '\t', nameof(typeof(err)))
+        continue
+    end
+    println(name, '\t', round(t * 1e9; digits = 2))
 end

@@ -69,3 +69,31 @@ end
     @test convert(Float64, Hyper(2.0, 0.0, 0.0, 0.0)) === 2.0
     @test_throws InexactError convert(Float64, Hyper(2.0, 1.0, 0.0, 0.0))
 end
+
+@testset "sincospi, sincosd, atan, hypot, h/n, negative powers, abs" begin
+    h = Hyper(0.4, 0.3, -0.7, 0.2)
+    g = Hyper(-1.3, 1.1, 0.4, -0.6)
+    s, c = sincospi(h)
+    @test close(s, parts(sinpi(h))) && close(c, parts(cospi(h)))
+    s, c = sincosd(h)
+    @test close(s, parts(sind(h))) && close(c, parts(cosd(h)))
+    # atan(y, x) = atan(y/x) for x > 0 (-g has a positive value)
+    @test close(atan(h, -g), parts(atan(h / -g)))
+    @test close(atan(g, Hyper(2.0, 0.5, -0.1, 0.3)), parts(atan(g / Hyper(2.0, 0.5, -0.1, 0.3))))
+    @test close(atan(h, 2.0), parts(atan(h / 2.0)))
+    @test close(atan(0.7, -g), parts(atan(0.7 / -g)))
+    @test close(hypot(h, g), parts(sqrt(h * h + g * g)))
+    @test close(hypot(h, 2.0), parts(sqrt(h * h + 4.0)))
+    @test close(hypot(2.0, g), parts(sqrt(4.0 + g * g)))
+    @test close(h / 3, parts(h * (1 / 3)))
+    @test realpart(h / 3) == 0.4 / 3
+    @test (Hyper(1.0f0, 1.0f0, 1.0f0, 0.0f0) / 3) isa Hyper{Float32}
+    @test close(h^-1, parts(inv(h)))
+    @test close(h^-2, parts(inv(h * h)))
+    @test close(g^-2, parts(inv(g * g)))
+    old_abs(h) = ((a, b, c, d) = parts(h); ((a > 0) - (a < 0) + (a == 0) * ((b + c > 0) - (b + c < 0) + (b + c == 0) * ((d ≥ 0) - (d < 0)))) * h)
+    for t in (h, g, Hyper(0.0, 1.0, -2.0, 0.5), Hyper(0.0, 1.0, -1.0, -0.5), Hyper(0.0, 1.0, -1.0, 0.5), Hyper(0.0, 0.0, 0.0, 0.0), Hyper(-0.0, 0.0, 0.0, -1.0))
+        @test isequal(abs(t), old_abs(t))
+    end
+    isdefined(Base, :tanpi) && @test close(tanpi(h), parts(sinpi(h) / cospi(h)))
+end

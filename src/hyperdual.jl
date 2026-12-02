@@ -269,6 +269,17 @@ end
 
 Base.conj(h::Hyper{<:Real}) = Hyper(conj(value(h)), conj(ε₁part(h)), conj(ε₂part(h)), conj(ε₁ε₂part(h)))
 
+# `real`, `imag` and `conj` of a hyperdual with complex parts. The ε₁ and ε₂ directions are
+# perturbations of real parameters (a hyperdual `Hyper{<:Complex}` is the value and the
+# derivatives of a complex function of real parameters), and these three maps are real-linear,
+# so they apply to every part: ∂(real f)/∂x = real(∂f/∂x), and the same for imag and conj.
+# They are not holomorphic in the complex argument, which is not what the ε parts differentiate.
+for op in (:real, :imag, :conj)
+    @eval Base.$op(h::Hyper{<:Complex}) = Hyper($op(value(h)), $op(ε₁part(h)), $op(ε₂part(h)), $op(ε₁ε₂part(h)))
+end
+Base.real(h::Hyper{<:Real}) = h
+Base.imag(h::Hyper{<:Real}) = zero(h)
+
 function Base.abs(h::Hyper{<:Real})
     a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
     return ((a > 0) - (a < 0) + (a == 0) *
@@ -276,13 +287,8 @@ function Base.abs(h::Hyper{<:Real})
                     ((d ≥ 0) - (d < 0)))) * h
 end
 
-# (Unsure, but) no `abs`, `real`, `conj`, `angle` or `imag`
-# for hyperdual complex because differentiable nowhere in ℂ
-# (these functions don't satisfy the Cauchy–Riemann equations).
-# I guess it might be usable for printing or other checking purposes,
-# but then I guess the user should define his own functions,
-# at its own risk, rather than having this package suggest a value that
-# does not make mathematical sense, right? (I may be completely wrong about this)
+# No `abs` or `angle` for hyperdual complex: unlike `real`, `imag` and `conj` above, they are
+# not linear, and their derivatives need the value (and are undefined at 0).
 
 # No flipsign so far but maybe I should make it like the `abs` above and
 # then have `abs(x) = flipsign(x, x)`?
@@ -453,6 +459,13 @@ function Base.sin(h::Hyper)
     a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
     si, co = sincos(a)
     return Hyper(si, co*b, co*c, co*d - si*b*c)
+end
+# Both from one sincos of the value, sharing the product b*c
+function Base.sincos(h::Hyper)
+    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
+    si, co = sincos(a)
+    bc = b*c
+    return Hyper(si, co*b, co*c, co*d - si*bc), Hyper(co, -si*b, -si*c, -si*d - co*bc)
 end
 # only need to compute exp/cis once (removed exp from derivatives_list)
 function Base.exp(h::Hyper)

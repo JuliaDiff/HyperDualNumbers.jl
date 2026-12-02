@@ -2,7 +2,8 @@ module HyperDualNumbers
 
 using SpecialFunctions, LinearAlgebra
 import NaNMath
-using IrrationalConstants: logtwo, logten, sqrtπ, invsqrtπ
+import IrrationalConstants
+using IrrationalConstants: logtwo, logten, invsqrtπ
 import Calculus
 
 include("derivatives_list.jl")

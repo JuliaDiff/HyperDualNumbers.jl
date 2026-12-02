@@ -99,10 +99,10 @@ end
 to_nanmath(ex) = ex
 
 hyper_method(fname, body) = quote
-    function $fname(h::Hyper)
-        x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
+    @inline function $fname(h::Hyper)
+        x = value(h)
         $body
-        return Hyper(f, y * df, z * df, muladd(w, df, y * z * d2f))
+        return chain_hyper(h, f, df, d2f)
     end
 end
 

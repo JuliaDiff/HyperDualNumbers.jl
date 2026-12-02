@@ -57,7 +57,7 @@ println("\nTesting includes Tim Holy's division performance improvement.")
 # Power of
 @test isequal(1/hd2, hd2^(-1))
 @test isequal(hd3^3, hd3 * hd3 * hd3)
-@test isequal((hd3^3)^(1/3), hd3)
+@test all(isapprox(p((hd3^3)^(1/3)), p(hd3); rtol = 4eps()) for p in (realpart, eps1, eps2, eps1eps2))
 
 # Transcedentals
 println("Testing includes ngedwin98's fixes for asin, acos and atan.")

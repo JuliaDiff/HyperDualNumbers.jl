@@ -10,7 +10,8 @@ my_tests = [
     "test_function_list.jl",
     "tests_from_DualNumbers.jl",
     "test_complex_parts.jl",
-    "test_rules.jl"
+    "test_rules.jl",
+    "test_arith.jl"
 ]
 
 println("Running tests:")

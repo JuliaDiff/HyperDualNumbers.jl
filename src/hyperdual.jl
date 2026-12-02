@@ -59,7 +59,7 @@ const hyperComplex128 = HyperComplex128
 Base.convert(::Type{Hyper{T}}, h::Hyper{T}) where {T<:ReComp} = h
 Base.convert(::Type{Hyper{T}}, h::Hyper) where {T<:ReComp} = Hyper{T}(convert(T, value(h)), convert(T, epsilon1(h)), convert(T, epsilon2(h)), convert(T, epsilon12(h)))
 Base.convert(::Type{Hyper{T}}, x::Number) where {T<:ReComp} = Hyper{T}(convert(T, x), convert(T, 0), convert(T, 0), convert(T, 0))
-Base.convert(::Type{T}, h::Hyper) where {T<:ReComp} = (epsilon1(h)==0 && epsilon2(h)==0 && epsilon12(h)==0 ? convert(T, value(h)) : throw(InexactError()))
+Base.convert(::Type{T}, h::Hyper) where {T<:ReComp} = (epsilon1(h)==0 && epsilon2(h)==0 && epsilon12(h)==0 ? convert(T, value(h)) : throw(InexactError(:convert, T, h)))
 
 Base.promote_rule(::Type{Hyper{T}}, ::Type{Hyper{S}}) where {T<:ReComp,S<:ReComp} = Hyper{promote_type(T, S)}
 Base.promote_rule(::Type{Hyper{T}}, ::Type{S}) where {T<:ReComp,S<:ReComp} = Hyper{promote_type(T, S)}
@@ -323,96 +323,82 @@ Base.one(h::Hyper) = Hyper(one(realpart(h)))
 
 @inline Base.literal_pow(::typeof(^), x::Hyper, ::Val{0}) = one(typeof(x))
 @inline Base.literal_pow(::typeof(^), x::Hyper, ::Val{1}) = x
-@inline Base.literal_pow(::typeof(^), x::Hyper, ::Val{2}) = x*x
-@inline Base.literal_pow(::typeof(^), x::Hyper, ::Val{3}) = x*x*x
+@inline function Base.literal_pow(::typeof(^), h::Hyper, ::Val{2})
+    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
+    tx = 2x
+    return Hyper(x * x, tx * y, tx * z, 2muladd(x, w, y * z))
+end
+@inline function Base.literal_pow(::typeof(^), h::Hyper, ::Val{3})
+    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
+    x2 = x * x
+    df = 3x2
+    return Hyper(x2 * x, df * y, df * z, muladd(w, df, y * z * 6x))
+end
 
+# Hyper(f(x), f'(x) y, f'(x) z, f'(x) w + f''(x) y z) for h = x + y ε₁ + z ε₂ + w ε₁ε₂
+@inline function chain_hyper(h::Hyper, f, df, d2f)
+    y, z, w = ε₁part(h), ε₂part(h), ε₁ε₂part(h)
+    return Hyper(f, y * df, z * df, muladd(w, df, y * z * d2f))
+end
+
+# u = h₁/h₂ solves h₁ = u h₂ part by part: one inverse of the value of h₂,
+# and x/a for the value so that it stays correctly rounded
 function Base.:/(h₁::Hyper, h₂::Hyper)
     x, y, z, w = value(h₁), ε₁part(h₁), ε₂part(h₁), ε₁ε₂part(h₁)
     a, b, c, d = value(h₂), ε₁part(h₂), ε₂part(h₂), ε₁ε₂part(h₂)
-    return Hyper(x/a, y/a - b*x/a^2, z/a - c*x/a^2, w/a + 2*b*c*x/a^3 - d*x/a^2 - c*y/a^2 - b*z/a^2)
+    ia = inv(a)
+    u0 = x / a
+    u1 = muladd(-b, u0, y) * ia
+    u2 = muladd(-c, u0, z) * ia
+    u3 = muladd(-d, u0, muladd(-b, u2, muladd(-c, u1, w))) * ia
+    return Hyper(u0, u1, u2, u3)
 end
 function Base.:/(n::Number, h::Hyper)
-    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(n/x, -n*y/x^2, -n*z/x^2, -n*(w/x-y*z/x^2-z*y/x^2)/x)
+    x = value(h)
+    ix = inv(x)
+    f = n / x
+    df = -f * ix
+    return chain_hyper(h, f, df, -2df * ix)
 end
 Base.:/(h::Hyper, n::Number) = Hyper(value(h)/n, ε₁part(h)/n, ε₂part(h)/n, ε₁ε₂part(h)/n)
 
 Base.mod(h::Hyper, n::Number) = Hyper(mod(value(h), n), ε₁part(h), ε₂part(h), ε₁ε₂part(h))
 
-# Power functions written using sage to see Taylor expansions
-#   (x+y*ε₁+z*ε₂+w*ε₁*ε₂)^(a+b*ε₁+c*ε₂+d*ε₁*ε₂)
-# around 0 for y, z, w, b, c, and d
-function Base.:^(h₁::Hyper, h₂::Hyper)
+# h₁^h₂ = (x + y ε₁ + z ε₂ + w ε₁ε₂)^(a + b ε₁ + c ε₂ + d ε₁ε₂). With f = x^a, l = log(x):
+#   ε₁:   a x^(a-1) y + b f l
+#   ε₁ε₂: a (a-1) x^(a-2) y z + x^(a-1) (a w + (a l + 1)(c y + b z)) + f l (b c l + d)
+# x^(a-1) and x^(a-2) are their own powers (not f/x), so that x = 0 keeps its limits.
+@inline function hyper_pow(h₁::Hyper, h₂::Hyper, pow, log)
     x, y, z, w = value(h₁), ε₁part(h₁), ε₂part(h₁), ε₁ε₂part(h₁)
     a, b, c, d = value(h₂), ε₁part(h₂), ε₂part(h₂), ε₁ε₂part(h₂)
-    return Hyper(x^a,
-        a*x^(a - 1)*y + b*x^a*log(x),
-        a*x^(a - 1)*z + c*x^a*log(x),
-        a^2*x^(a - 2)*y*z + a*c*x^(a - 1)*y*log(x) + a*b*x^(a - 1)*z*log(x) + b*c*x^a*log(x)^2 - a*x^(a - 2)*y*z + a*w*x^(a - 1) + c*x^(a - 1)*y + b*x^(a - 1)*z + d*x^a*log(x))
+    f, p1, p2, l = pow(x, a), pow(x, a - 1), pow(x, a - 2), log(x)
+    fl = f * l
+    ap1 = a * p1
+    e12 = muladd(a * (a - 1) * p2, y * z, muladd(p1, muladd(a, w, muladd(a, l, 1) * muladd(c, y, b * z)), fl * muladd(b * c, l, d)))
+    return Hyper(f, muladd(ap1, y, b * fl), muladd(ap1, z, c * fl), e12)
 end
-function NaNMath.pow(h₁::Hyper, h₂::Hyper)
-    x, y, z, w = value(h₁), ε₁part(h₁), ε₂part(h₁), ε₁ε₂part(h₁)
-    a, b, c, d = value(h₂), ε₁part(h₂), ε₂part(h₂), ε₁ε₂part(h₂)
-    return Hyper(NaNMath.pow(x,a),
-        a*NaNMath.pow(x,a - 1)*y + b*NaNMath.pow(x,a)*log(x),
-        a*NaNMath.pow(x,a - 1)*z + c*NaNMath.pow(x,a)*log(x),
-        a^2*NaNMath.pow(x,a - 2)*y*z + a*c*NaNMath.pow(x,a - 1)*y*log(x) + a*b*NaNMath.pow(x,a - 1)*z*log(x) + b*c*NaNMath.pow(x,a)*log(x)^2 - a*NaNMath.pow(x,a - 2)*y*z + a*w*NaNMath.pow(x,a - 1) + c*NaNMath.pow(x,a - 1)*y + b*NaNMath.pow(x,a - 1)*z + d*NaNMath.pow(x,a)*log(x))
-end
+Base.:^(h₁::Hyper, h₂::Hyper) = hyper_pow(h₁, h₂, ^, log)
+NaNMath.pow(h₁::Hyper, h₂::Hyper) = hyper_pow(h₁, h₂, NaNMath.pow, NaNMath.log)
 
-function Base.:^(h::Hyper, a::Integer)
-    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(x^a,
-        a*x^(a - 1)*y,
-        a*x^(a - 1)*z,
-        a^2*x^(a - 2)*y*z - a*x^(a - 2)*y*z + a*w*x^(a - 1))
-end
-function Base.:^(h::Hyper, a::Rational)
-    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(x^a,
-        a*x^(a - 1)*y,
-        a*x^(a - 1)*z,
-        a^2*x^(a - 2)*y*z - a*x^(a - 2)*y*z + a*w*x^(a - 1))
-end
+# h^a for a constant a: f' = a x^(a-1), f'' = a (a-1) x^(a-2)
+@inline hyper_pow(h::Hyper, a::Number, pow) =
+    (x = value(h); chain_hyper(h, pow(x, a), a * pow(x, a - 1), a * (a - 1) * pow(x, a - 2)))
+Base.:^(h::Hyper, a::Integer) = hyper_pow(h, a, ^)
+Base.:^(h::Hyper, a::Rational) = hyper_pow(h, a, ^)
+Base.:^(h::Hyper, a::Number) = hyper_pow(h, a, ^)
+NaNMath.pow(h::Hyper, a::Number) = hyper_pow(h, a, NaNMath.pow)
 
-function Base.:^(h::Hyper, a::Number)
-    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(x^a,
-        a*x^(a - 1)*y,
-        a*x^(a - 1)*z,
-        a^2*x^(a - 2)*y*z - a*x^(a - 2)*y*z + a*w*x^(a - 1))
+# x^h for a constant x: f = x^a, f' = f log(x), f'' = f log(x)^2
+@inline function hyper_pow(x::Number, h::Hyper, pow, log)
+    f = pow(x, value(h))
+    l = log(x)
+    df = f * l
+    return chain_hyper(h, f, df, df * l)
 end
-
-# Below definition is necesssary to resolve a conflict with the
-# definition in MathConstants.jl
-function Base.:^(x::Irrational{:ℯ}, h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(x^a,
-        b*x^a*log(x),
-        c*x^a*log(x),
-        b*c*x^a*log(x)^2 + d*x^a*log(x))
-end
-function Base.:^(x::Number, h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(x^a,
-        b*x^a*log(x),
-        c*x^a*log(x),
-        b*c*x^a*log(x)^2 + d*x^a*log(x))
-end
-
-function NaNMath.pow(h::Hyper, a::Number)
-    x, y, z, w = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(NaNMath.pow(x,a),
-        a*NaNMath.pow(x,a - 1)*y,
-        a*NaNMath.pow(x,a - 1)*z,
-        a^2*NaNMath.pow(x,a - 2)*y*z - a*NaNMath.pow(x,a - 2)*y*z + a*w*NaNMath.pow(x,a - 1))
-end
-function NaNMath.pow(x::Number, h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return Hyper(NaNMath.pow(x,a),
-        b*NaNMath.pow(x,a)*log(x),
-        c*NaNMath.pow(x,a)*log(x),
-        b*c*NaNMath.pow(x,a)*log(x)^2 + d*NaNMath.pow(x,a)*log(x))
-end
+# needed to resolve a conflict with the definition in MathConstants.jl; log(ℯ) = 1
+Base.:^(::Irrational{:ℯ}, h::Hyper) = exp(h)
+Base.:^(x::Number, h::Hyper) = hyper_pow(x, h, ^, log)
+NaNMath.pow(x::Number, h::Hyper) = hyper_pow(x, h, NaNMath.pow, NaNMath.log)
 
 # Both from one sincos of the value, sharing the product b*c
 function Base.sincos(h::Hyper)
@@ -423,14 +409,15 @@ function Base.sincos(h::Hyper)
 end
 # only need to compute exp/cis once (removed exp from derivatives_list)
 function Base.exp(h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return exp(a) * Hyper(one(a), b, c, d + b*c)
+    f = exp(value(h))
+    return chain_hyper(h, f, f, f)
 end
 function Base.cis(h::Hyper)
-    a, b, c, d = value(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h)
-    return cis(a) * Hyper(one(a), im*b, im*c, im*d - b*c)
+    f = cis(value(h))
+    df = im * f
+    return chain_hyper(h, f, df, -f)
 end
 
 # TODO: should be generated in Calculus, sinpi and cospi (erased here)
 
-Base.checkindex(::Type{Bool}, inds::AbstractUnitRange, i::Hyper) = checkindex(Bool, inds, value(h))
+Base.checkindex(::Type{Bool}, inds::AbstractUnitRange, i::Hyper) = checkindex(Bool, inds, value(i))

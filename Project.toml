@@ -1,18 +1,18 @@
 name = "HyperDualNumbers"
 uuid = "50ceba7f-c3ee-5a84-a6e8-3ad40456ec97"
-authors = ["Rob J Goedman <goedman@icloud.com>"]
 version = "4.0.10"
+authors = ["Rob J Goedman <goedman@icloud.com>"]
 
 [deps]
 Calculus = "49dc2e85-a5d0-5ad3-a950-438e2897f1b9"
-CommonSubexpressions = "bbf7d656-a473-5ed7-a52c-81e309532950"
+IrrationalConstants = "92d709cd-6900-40b7-9082-c6be49f344b6"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 NaNMath = "77ba4419-2d1f-58cd-9bb1-8ffee604a2e3"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 
 [compat]
 Calculus = "0.5"
-CommonSubexpressions = "0.3"
+IrrationalConstants = "0.2"
 NaNMath = "0.3, 1.0"
 SpecialFunctions = "0.10, 1.0, 2"
 julia = "1"

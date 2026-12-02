@@ -8,7 +8,10 @@ my_tests = [
     #"test_power.jl",
     "tests_for_coverage.jl",
     "test_function_list.jl",
-    "tests_from_DualNumbers.jl"
+    "tests_from_DualNumbers.jl",
+    "test_complex_parts.jl",
+    "test_rules.jl",
+    "test_arith.jl"
 ]
 
 println("Running tests:")

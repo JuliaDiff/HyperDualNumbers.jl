@@ -44,9 +44,9 @@ x_values = -2.5:0.1:2.5
 
 # list of functions with their 1st and 2nd derivatives
 @testset "Test $fexp" for (fexp, Dfexp, D²fexp) in list_of_test_functions
-    @eval f(x) = $fexp
-    @eval Df(x) = $Dfexp
-    @eval D²f(x) = $D²fexp
+    # Functions with fresh names: redefining f, Df and D²f for every expression warns.
+    local f, Df, D²f
+    f, Df, D²f = (@eval($(gensym(:f))(x) = $e) for e in (fexp, Dfexp, D²fexp))
     @testset "for x = $x0" for x0 in x_values
         try # Necessary to avoid cases where the functions are not defined (e.g., (-1)^0.5)
             f(x0), Df(x0), D²f(x0)

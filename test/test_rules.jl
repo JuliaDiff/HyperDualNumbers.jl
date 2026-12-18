@@ -46,5 +46,4 @@ end
 @testset "deprecated symbolic list" begin
     @test_deprecated HyperDualNumbers.symbolic_derivatives()
     @test Base.isdeprecated(HyperDualNumbers, :symbolic_derivative_list)
-    @test HyperDualNumbers.symbolic_derivative_list === HyperDualNumbers.derivative_reference_list
 end

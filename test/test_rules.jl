@@ -47,3 +47,9 @@ end
     @test_deprecated HyperDualNumbers.symbolic_derivatives()
     @test Base.isdeprecated(HyperDualNumbers, :symbolic_derivative_list)
 end
+
+# to_nanmath runs while the package is precompiled, which coverage does not see: called here too
+@testset "to_nanmath" begin
+    @test HyperDualNumbers.to_nanmath(:(sqrt(x) + log(y) * z)) == :(NaNMath.sqrt(x) + NaNMath.log(y) * z)
+    @test HyperDualNumbers.to_nanmath(:x) === :x
+end

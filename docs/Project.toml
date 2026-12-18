@@ -9,5 +9,7 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [compat]
 Calculus = "0.5"
-Documenter = "~0.20"
+Compat = "4"
+Documenter = "~0.20, 1"
 NaNMath = "1"
+SpecialFunctions = "2"

@@ -22,9 +22,9 @@ Base.eps(x::Int) = eps(float(x)) # overload eps to work on integers
     ]
 
     @testset "for f(x) = $fexp" for (fexp, Dfexp, D²fexp) in function_list
-        @eval f(x) = $fexp
-        @eval Df(x) = $Dfexp
-        @eval D²f(x) = $D²fexp
+        # Functions with fresh names: redefining f, Df and D²f for every expression warns.
+        local f, Df, D²f
+        f, Df, D²f = (@eval($(gensym(:f))(x) = $e) for e in (fexp, Dfexp, D²fexp))
         @testset "for x = $x₀" for x₀ in x₀s
             (isnan(f(x₀)) || isnan(Df(x₀)) || isnan(D²f(x₀))) && continue
             (isinf(f(x₀)) || isinf(Df(x₀)) || isinf(D²f(x₀))) && continue
@@ -52,9 +52,9 @@ end
     ]
 
     @testset "for f(x) = $fexp" for (fexp, Dfexp, D²fexp) in function_list
-        @eval f(x) = $fexp
-        @eval Df(x) = $Dfexp
-        @eval D²f(x) = $D²fexp
+        # Functions with fresh names: redefining f, Df and D²f for every expression warns.
+        local f, Df, D²f
+        f, Df, D²f = (@eval($(gensym(:f))(x) = $e) for e in (fexp, Dfexp, D²fexp))
 
         @testset "for x = $x" for x in xs
             try # Necessary to avoid cases where the functions are not defined (e.g., (-1)^0.5)
@@ -173,9 +173,9 @@ end
     # Removed `abs2`, `sign`, and `angle` because not ℂ-differentiable
 
     @testset "for f(z) = $fexp" for (fexp, Dfexp, D²fexp) in function_list
-        @eval f(z) = $fexp
-        @eval Df(z) = $Dfexp
-        @eval D²f(z) = $D²fexp
+        # Functions with fresh names: redefining f, Df and D²f for every expression warns.
+        local f, Df, D²f
+        f, Df, D²f = (@eval($(gensym(:f))(z) = $e) for e in (fexp, Dfexp, D²fexp))
         @testset "for z = $z₀" for z₀ in z₀s
             (isnan(f(z₀)) || isnan(Df(z₀)) || isnan(D²f(z₀))) && continue
             (isinf(f(z₀)) || isinf(Df(z₀)) || isinf(D²f(z₀))) && continue
@@ -227,6 +227,8 @@ end
 @testset "Test norms and inequalities" begin
     z₀ = collect(1.0:10.0)
     t₀ = hyper.(z₀, ones(10), ones(10), zeros(10))
+    # The last function of the complex list above, which this test reached as a global before.
+    f(z) = log(z)
     @test norm(f.(t₀), Inf) ≤ norm(f.(t₀)) ≤ norm(f.(t₀), 1)
 end
 

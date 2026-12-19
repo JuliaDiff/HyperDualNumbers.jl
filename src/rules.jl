@@ -12,6 +12,11 @@ Constants are Irrationals (IrrationalConstants or src/constants.jl), always mult
 a value and never by each other or negated, so Float32 inputs stay Float32.
 =#
 
+# |x| on the real line, for the derivatives of asec, acsc, acsch (and the degree forms): 1/(|x| sqrt(x² - 1)).
+# For a complex x the sign of its real part: z sqrt(z² - 1) is z² sqrt(1 - 1/z²), the principal branch, for Re z > 0,
+# and -z sqrt(z² - 1) is for Re z < 0. The second derivatives, -x (2x² - 1) f'³, take the sign through f'.
+absre(x) = ifelse(real(x) < 0, -x, x)
+
 const hyper_rules = [
     :sqrt => :(f = sqrt(x); df = inv(2f); d2f = -2df * df * df),
     :cbrt => :(f = cbrt(x); df = inv(3 * f * f); d2f = -6f * df * df * df),
@@ -39,14 +44,14 @@ const hyper_rules = [
     :asin => :(f = asin(x); df = inv(sqrt(muladd(-x, x, 1))); d2f = x * df * df * df),
     :acos => :(f = acos(x); g = inv(sqrt(muladd(-x, x, 1))); df = -g; d2f = -x * g * g * g),
     :atan => :(f = atan(x); df = inv(muladd(x, x, 1)); d2f = -2x * df * df),
-    :asec => :(f = asec(x); df = inv(sqrt(muladd(x, x, -1)) * x); d2f = -x * muladd(2x, x, -1) * df * df * df),
-    :acsc => :(f = acsc(x); df = -inv(sqrt(muladd(x, x, -1)) * x); d2f = -x * muladd(2x, x, -1) * df * df * df),
+    :asec => :(f = asec(x); df = inv(sqrt(muladd(x, x, -1)) * absre(x)); d2f = -x * muladd(2x, x, -1) * df * df * df),
+    :acsc => :(f = acsc(x); df = -inv(sqrt(muladd(x, x, -1)) * absre(x)); d2f = -x * muladd(2x, x, -1) * df * df * df),
     :acot => :(f = acot(x); df = -inv(muladd(x, x, 1)); d2f = 2x * df * df),
     :asind => :(f = asind(x); g = inv(sqrt(muladd(-x, x, 1))); df = radtodeg * g; d2f = x * df * g * g),
     :acosd => :(f = acosd(x); g = inv(sqrt(muladd(-x, x, 1))); df = -(radtodeg * g); d2f = x * df * g * g),
     :atand => :(f = atand(x); g = inv(muladd(x, x, 1)); df = radtodeg * g; d2f = -2x * df * g),
-    :asecd => :(f = asecd(x); g = inv(sqrt(muladd(x, x, -1)) * x); df = radtodeg * g; d2f = -x * muladd(2x, x, -1) * df * g * g),
-    :acscd => :(f = acscd(x); g = inv(sqrt(muladd(x, x, -1)) * x); df = -(radtodeg * g); d2f = -x * muladd(2x, x, -1) * df * g * g),
+    :asecd => :(f = asecd(x); g = inv(sqrt(muladd(x, x, -1)) * absre(x)); df = radtodeg * g; d2f = -x * muladd(2x, x, -1) * df * g * g),
+    :acscd => :(f = acscd(x); g = inv(sqrt(muladd(x, x, -1)) * absre(x)); df = -(radtodeg * g); d2f = -x * muladd(2x, x, -1) * df * g * g),
     :acotd => :(f = acotd(x); g = inv(muladd(x, x, 1)); df = -(radtodeg * g); d2f = -2x * df * g),
     # sinh and cosh (and the pairs below) are two calls: one exp and 1/exp would lose
     # accuracy near 0 and overflow early for large x
@@ -60,7 +65,7 @@ const hyper_rules = [
     :acosh => :(f = acosh(x); g = inv(sqrt(muladd(x, x, -1))); df = g; d2f = -x * g * g * g),
     :atanh => :(f = atanh(x); df = inv(muladd(-x, x, 1)); d2f = 2x * df * df),
     :asech => :(f = asech(x); df = -inv(sqrt(muladd(-x, x, 1)) * x); d2f = x * muladd(2x, x, -1) * df * df * df),
-    :acsch => :(f = acsch(x); df = -inv(sqrt(muladd(x, x, 1)) * x); d2f = -x * muladd(2x, x, 1) * df * df * df),
+    :acsch => :(f = acsch(x); df = -inv(sqrt(muladd(x, x, 1)) * absre(x)); d2f = -x * muladd(2x, x, 1) * df * df * df),
     :acoth => :(f = acoth(x); df = inv(muladd(-x, x, 1)); d2f = 2x * df * df),
     :deg2rad => :(f = deg2rad(x); df = degtorad * one(x); d2f = zero(x)),
     :rad2deg => :(f = rad2deg(x); df = radtodeg * one(x); d2f = zero(x)),

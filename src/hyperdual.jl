@@ -379,12 +379,16 @@ Base.mod(h::Hyper, n::Number) = Hyper(mod(value(h), n), ε₁part(h), ε₂part(
 # h₁^h₂ = (x + y ε₁ + z ε₂ + w ε₁ε₂)^(a + b ε₁ + c ε₂ + d ε₁ε₂). With f = x^a, l = log(x):
 #   ε₁:   a x^(a-1) y + b f l
 #   ε₁ε₂: a (a-1) x^(a-2) y z + x^(a-1) (a w + (a l + 1)(c y + b z)) + f l (b c l + d)
-# (x^a, x^(a-1), x^(a-2)) from one power: x^(a-2) times x, twice. When x^(a-2) is 0 or not finite
-# (x = 0, or under/overflow where x^a is fine) the products would lose the limits, e.g. Inf * 0 = NaN
-# at x = 0 for a < 2, so there the other two powers are taken separately.
+# (x^a, x^(a-1), x^(a-2)) from one power: x^(a-2) times x, twice. When x^(a-2) is below floatmin (0, or
+# subnormal: its few significant bits would set the precision of x^a, 1e-12 at x = 1e104 for a = -1) or not
+# finite (x = 0, or overflow where x^a is fine), the products would lose the values or the limits, e.g.
+# Inf * 0 = NaN at x = 0 for a < 2, so there the other two powers are taken separately.
+below_floatmin(p::AbstractFloat) = abs(p) < floatmin(p)
+below_floatmin(p::Complex{<:AbstractFloat}) = abs(p) < floatmin(real(p))
+below_floatmin(p) = iszero(p) # integers and rationals: exact
 @inline function pow_ladder(pow, x, a)
     p2 = pow(x, a - 2)
-    (iszero(p2) || !isfinite(p2)) && return pow(x, a), pow(x, a - 1), p2
+    (below_floatmin(p2) || !isfinite(p2)) && return pow(x, a), pow(x, a - 1), p2
     p1 = p2 * x
     return p1 * x, p1, p2
 end
@@ -465,9 +469,13 @@ Base.atan(y::Hyper, x::Real) = atan(y, Hyper(x, zero(x), zero(x), zero(x)))
 Base.atan(y::Real, x::Hyper) = atan(Hyper(y, zero(y), zero(y), zero(y)), x)
 
 # hypot(x, y) = r: ∂x = x/r, ∂y = y/r, ∂xx = y²/r³, ∂yy = x²/r³, ∂xy = -xy/r³
+# As Base, an infinite value gives Inf, and two zero values give abs(x) (hypot is not differentiable there): a/r and
+# b/r would be Inf/Inf, x/Inf or 0/0, NaN in every ε part.
 function Base.hypot(x::Hyper, y::Hyper)
     a, b = value(x), value(y)
     r = hypot(a, b)
+    isinf(r) && return Hyper(r, zero(r), zero(r), zero(r))
+    iszero(r) && return abs(x)
     i = inv(r)
     fx, fy = a * i, b * i
     return chain_hyper2(x, y, r, fx, fy, fy * fy * i, -fx * fy * i, fx * fx * i)

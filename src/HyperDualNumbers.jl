@@ -2,11 +2,14 @@ module HyperDualNumbers
 
 using SpecialFunctions, LinearAlgebra
 import NaNMath
+import IrrationalConstants
+using IrrationalConstants: logtwo, logten, invsqrtπ
 import Calculus
-import CommonSubexpressions
 
 include("derivatives_list.jl")
+include("constants.jl")
 include("hyperdual.jl")
+include("rules.jl")
 
 export
     Hyper,
@@ -40,7 +43,6 @@ export
     ɛ₁ε₂,
     imɛ₁,
     imɛ₂,
-    imɛ₁ε₂,
-    symbolic_derivative_list
+    imɛ₁ε₂
 
 end # module

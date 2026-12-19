@@ -20,9 +20,9 @@ CurrentModule = HyperDualNumbers
 HyperDualNumbers.Hyper()
 ```
 
-## Symbolic derivative list
+## Symbolic derivative list (deprecated)
 ```@docs
-HyperDualNumbers.symbolic_derivative_list
+HyperDualNumbers.derivative_reference_list
 ```
 
 ## Fields of a HyperDualNumber

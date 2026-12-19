@@ -7,6 +7,8 @@ on:
       - /^v\d+\.\d+(\.\d+)?(-\S*)?$/
     tags: '*'
   pull_request:
+  # Manual run on a release tag: tags made by TagBot with GITHUB_TOKEN don't trigger this workflow
+  workflow_dispatch:
 
 jobs:
   build:

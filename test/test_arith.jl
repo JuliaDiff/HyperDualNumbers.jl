@@ -91,8 +91,10 @@ end
     @test parts(hypot(Hyper(Inf), Hyper(1.0, 1.0, 1.0, 0.0))) == (Inf, 0.0, 0.0, 0.0)
     @test parts(hypot(Hyper(1.0, 1.0, 1.0, 0.0), -Inf)) == (Inf, 0.0, 0.0, 0.0)
     # x^(a-2) subnormal: x^a and x^(a-1) taken apart, at full precision
+    # (a variable exponent: a literal ^-1 is inv(h) and never reaches pow_ladder)
+    a = -1
     for x in (1e104, 1e106, 1e107)
-        hx = Hyper(x, 1.0, 1.0, 0.0)^-1 # not h: the tests below use the h of this testset
+        hx = Hyper(x, 1.0, 1.0, 0.0)^a # not h: the tests below use the h of this testset
         @test realpart(hx) ≈ inv(x) rtol = 2eps()
         @test eps1(hx) ≈ -inv(x)^2 rtol = 4eps()
     end

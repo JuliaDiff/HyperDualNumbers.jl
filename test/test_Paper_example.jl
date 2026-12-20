@@ -3,7 +3,7 @@ println("\n\"THE\" example")
 f(x) = exp(x) / sqrt(sin(x)^3 + cos(x)^3)
 println("f(1.5) = $(f(1.5))")
 println()
-t0 = hyper(1.5, 1.0, 1.0, 0.0)
+t0 = Hyper(1.5, 1.0, 1.0, 0.0)
 t1 = exp(t0)
 t2 = sin(t0)
 t3 = t2^3

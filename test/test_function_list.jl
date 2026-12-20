@@ -54,7 +54,7 @@ x_values = -2.5:0.1:2.5
             continue
         end
         (isnan(f(x0)) || isnan(Df(x0)) || isnan(D²f(x0))) && continue
-        t0 = hyper(x0, 1, 1, 0)
+        t0 = Hyper(x0, 1, 1, 0)
         @test realpart(f(t0)) ≈ f(x0) rtol = 1e4eps()
         @test ε₁part(f(t0)) ≈ Df(x0) rtol = 1e4eps()
         @test ε₂part(f(t0)) ≈ Df(x0) rtol = 1e4eps()

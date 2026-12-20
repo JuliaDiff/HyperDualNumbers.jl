@@ -22,7 +22,7 @@ Let's say we want to calculate the first and second derivative of
 
     f(x) = ℯ^x / (sqrt(sin(x)^3 + cos(x)^3))
 
-To calculate these derivatives at a location `x`, evaluate your function at `hyper(x, 1.0, 1.0, 0.0)`. For example:
+To calculate these derivatives at a location `x`, evaluate your function at `Hyper(x, 1.0, 1.0, 0.0)`. For example:
 
     t0 = Hyper(1.5, 1.0, 1.0, 0.0)
     y = f(t0)
@@ -31,7 +31,7 @@ For this example, you'll get the result
 
     4.497780053946162 + 4.053427893898621ϵ1 + 4.053427893898621ϵ2 + 9.463073681596601ϵ1ϵ2
 
-The first term is the function value, the coefficients of both `ϵ1` and `ϵ2` (which correspond to the second and third arguments of `hyper`) are equal to the first derivative, and the coefficient of `ϵ1ϵ2` is the second derivative.
+The first term is the function value, the coefficients of both `ϵ1` and `ϵ2` (which correspond to the second and third arguments of `Hyper`) are equal to the first derivative, and the coefficient of `ϵ1ϵ2` is the second derivative.
 
 You can extract these coefficients from the hyperdual number using the functions `realpart()`, `ε₁part()` or `ε₂part()` and `ε₁ε₂part()`:
 

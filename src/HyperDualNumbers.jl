@@ -10,7 +10,6 @@ include("derivatives_list.jl")
 include("constants.jl")
 include("hyperdual.jl")
 include("rules.jl")
-include("deprecated.jl")
 
 export
     Hyper,

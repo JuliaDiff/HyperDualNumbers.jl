@@ -1,5 +1,9 @@
 ### Versions
 
+#### v5.0.0
+
+Breaking: removed the old names `eps1`, `eps2`, `eps1eps2`, `hyper`, `hyper256`, `hyper128`, `hyper64`, `hyperComplex512`, `hyperComplex256` and `hyperComplex128`. Use `ε₁part`, `ε₂part`, `ε₁ε₂part`, `Hyper`, `Hyper256`, `Hyper128`, `Hyper64`, `HyperComplex512`, `HyperComplex256` and `HyperComplex128` instead.
+
 #### v4.0.0
 
 A complete rewrite of the implementation by Benoit Pasquier.

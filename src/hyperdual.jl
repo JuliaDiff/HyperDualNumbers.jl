@@ -18,8 +18,6 @@ Creation of a HyperDualNumber
 """
 Hyper() = Hyper(false, false, false, false)
 
-const hyper = Hyper
-
 # Some useful constants
 "
 ɛ₁ contains the first derivative after the evaluation
@@ -40,21 +38,13 @@ const imɛ₁ = Hyper(Complex(false, false), Complex(false, true), Complex(false
 const imɛ₂ = Hyper(Complex(false, false), Complex(false, false), Complex(false, true), Complex(false, false))
 const imɛ₁ε₂ = Hyper(Complex(false, false), Complex(false, false), Complex(false, false), Complex(false, true))
 
-# Some aliases for backwards compatibility (both `Hyper` and `hyper` must work)
+# Some aliases
 const Hyper256  = Hyper{Float64}
 const Hyper128 = Hyper{Float32}
 const Hyper64  = Hyper{Float16}
 const HyperComplex512  = Hyper{ComplexF64}
 const HyperComplex256 = Hyper{ComplexF32}
 const HyperComplex128 = Hyper{ComplexF16}
-
-# In the future to be deprecated:
-const hyper256 = Hyper256
-const hyper128 = Hyper128
-const hyper64 = Hyper64
-const hyperComplex512 = HyperComplex512
-const hyperComplex256 = HyperComplex256
-const hyperComplex128 = HyperComplex128
 
 Base.convert(::Type{Hyper{T}}, h::Hyper{T}) where {T<:ReComp} = h
 Base.convert(::Type{Hyper{T}}, h::Hyper) where {T<:ReComp} = Hyper{T}(convert(T, value(h)), convert(T, epsilon1(h)), convert(T, epsilon2(h)), convert(T, epsilon12(h)))
@@ -82,9 +72,6 @@ const realpart = value
 const ε₁part = epsilon1 # different from `dualpart` but shorter and clearer IMHO?
 const ε₂part = epsilon2
 const ε₁ε₂part = epsilon12
-const eps1 = ε₁part # kepth for backwards compatibility
-const eps2 = ε₂part
-const eps1eps2 = ε₁ε₂part
 
 Base.isnan(h::Hyper) = isnan(value(h))
 Base.isinf(h::Hyper) = isinf(value(h))

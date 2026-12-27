@@ -198,7 +198,7 @@ end
 end
 
 @testset "Check bug in `inv`" begin
-    @test inv(hyper(1.0 + 1.0im, 1.0, 1.0, 0.0)) == 1 / hyper(1.0 + 1.0im, 1.0, 1.0, 1.0) == hyper(1.0 + 1.0im, 1.0, 1.0, 0.0)^(-1)
+    @test inv(Hyper(1.0 + 1.0im, 1.0, 1.0, 0.0)) == 1 / Hyper(1.0 + 1.0im, 1.0, 1.0, 1.0) == Hyper(1.0 + 1.0im, 1.0, 1.0, 0.0)^(-1)
 end
 
 
@@ -212,7 +212,7 @@ end
 
 @testset "Test vectorized methods" begin
     z₀ = collect(1.0:10.0)
-    t₀ = hyper.(z₀, ones(10), ones(10), zeros(10))
+    t₀ = Hyper.(z₀, ones(10), ones(10), zeros(10))
 
     f(z) = exp(z)
     Df(z) = exp(z)
@@ -226,7 +226,7 @@ end
 
 @testset "Test norms and inequalities" begin
     z₀ = collect(1.0:10.0)
-    t₀ = hyper.(z₀, ones(10), ones(10), zeros(10))
+    t₀ = Hyper.(z₀, ones(10), ones(10), zeros(10))
     # The last function of the complex list above, which this test reached as a global before.
     f(z) = log(z)
     @test norm(f.(t₀), Inf) ≤ norm(f.(t₀)) ≤ norm(f.(t₀), 1)

@@ -10,6 +10,7 @@ include("derivatives_list.jl")
 include("constants.jl")
 include("hyperdual.jl")
 include("rules.jl")
+include("deprecated.jl")
 
 export
     Hyper,
@@ -19,20 +20,10 @@ export
     HyperComplex512,
     HyperComplex256,
     HyperComplex128,
-    hyper,
-    hyper256,
-    hyper128,
-    hyper64,
-    hyperComplex512,
-    hyperComplex256,
-    hyperComplex128,
     realpart,
     ɛ₁part,
     ɛ₂part,
     ɛ₁ε₂part,
-    eps1,
-    eps2,
-    eps1eps2,
     ishyper,
     hyper_show,
     conjhyper,

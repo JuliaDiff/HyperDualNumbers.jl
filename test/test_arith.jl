@@ -2,7 +2,7 @@ using HyperDualNumbers, Test
 import NaNMath
 
 # Division and powers against the previous closed forms (Taylor expansions from sage)
-parts(h) = (realpart(h), eps1(h), eps2(h), eps1eps2(h))
+parts(h) = (realpart(h), ε₁part(h), ε₂part(h), ε₁ε₂part(h))
 close(h, r) = all(isapprox(p, q; rtol = 1e-13, atol = 1e-13) || (isnan(p) && isnan(q)) for (p, q) in zip(parts(h), r))
 
 div_ref(x, y, z, w, a, b, c, d) = (x/a, y/a - b*x/a^2, z/a - c*x/a^2, w/a + 2*b*c*x/a^3 - d*x/a^2 - c*y/a^2 - b*z/a^2)
@@ -43,14 +43,14 @@ end
     @test close(Hyper(0.0, y, z, w)^2.5, powc_ref(0.0, y, z, w, 2.5))
     # at 0 the old form gave Inf - Inf = NaN in the ε₁ε₂ part; a (a-1) x^(a-2) y z gives the infinite limit
     h = Hyper(0.0, y, z, w)^(1//2)
-    @test all(parts(h)[1:3] .== powc_ref(0.0, y, z, w, 1//2)[1:3]) && isinf(eps1eps2(h))
+    @test all(parts(h)[1:3] .== powc_ref(0.0, y, z, w, 1//2)[1:3]) && isinf(ε₁ε₂part(h))
     # x^(a-2) under- or overflows while x^a is fine: the three powers are taken separately
     for (x, a) in ((1e300, 0.1), (1e-300, 1.5), (1e-200, 0.5))
-        @test realpart(Hyper(x, y, z, w)^a) == x^a && eps1(Hyper(x, y, z, w)^a) ≈ a * x^(a - 1) * y
+        @test realpart(Hyper(x, y, z, w)^a) == x^a && ε₁part(Hyper(x, y, z, w)^a) ≈ a * x^(a - 1) * y
     end
     for a in (1, 2, 3, 0.5, 2.5)
         h = Hyper(0.0, y, z, w)^a
-        @test realpart(h) == 0.0^a && eps1(h) == a * 0.0^(a - 1) * y
+        @test realpart(h) == 0.0^a && ε₁part(h) == a * 0.0^(a - 1) * y
     end
     @test close(ℯ^Hyper(0.4, b, c, d), cpow_ref(ℯ, 0.4, b, c, d))
     @test close(exp(Hyper(0.4, b, c, d)), cpow_ref(ℯ, 0.4, b, c, d))
@@ -96,7 +96,7 @@ end
     for x in (1e104, 1e106, 1e107)
         hx = Hyper(x, 1.0, 1.0, 0.0)^a # not h: the tests below use the h of this testset
         @test realpart(hx) ≈ inv(x) rtol = 2eps()
-        @test eps1(hx) ≈ -inv(x)^2 rtol = 4eps()
+        @test ε₁part(hx) ≈ -inv(x)^2 rtol = 4eps()
     end
     @test close(h / 3, parts(h * (1 / 3)))
     @test realpart(h / 3) == 0.4 / 3

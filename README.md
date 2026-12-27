@@ -41,17 +41,16 @@ The following functions are specific to hyperdual numbers:
 * `ε₂part()`, replaces `eps2`,
 * `ε₁ε₂part()`, replaces `eps1eps2`
 
-These old names are deprecated. They still work, and will be removed in v5.0:
+Version 5.0 removed the old names:
 
-| Deprecated | Use instead |
+| Removed | Use instead |
 |---|---|
 | `eps1`, `eps2`, `eps1eps2` | `ε₁part`, `ε₂part`, `ε₁ε₂part` |
 | `hyper` | `Hyper` |
 | `hyper256`, `hyper128`, `hyper64` | `Hyper256`, `Hyper128`, `Hyper64` |
 | `hyperComplex512`, `hyperComplex256`, `hyperComplex128` | `HyperComplex512`, `HyperComplex256`, `HyperComplex128` |
 
-Type `ε₁part` in the REPL as `\varepsilon<tab>\_1<tab>part`. Start Julia with `--depwarn=yes` to see where your code
-uses an old name. From Julia 1.12 on, that shows the three functions, but not the type aliases.
+Type `ε₁part` in the REPL as `\varepsilon<tab>\_1<tab>part`.
 
 ## Documentation
 

@@ -11,8 +11,7 @@ my_tests = [
     "tests_from_DualNumbers.jl",
     "test_complex_parts.jl",
     "test_rules.jl",
-    "test_arith.jl",
-    "test_deprecated.jl"
+    "test_arith.jl"
 ]
 
 println("Running tests:")
